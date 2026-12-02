@@ -270,6 +270,15 @@ static float get_power(float dtheta, bool is_settling, float prev_motor_power, s
         return constrain_power(raw, params.min_speed, params.max_speed);
 }
 
+void reset_odom_pos(vec2 pos) {
+        atomic_store(&curr_x, pos.x);
+        atomic_store(&curr_y, pos.y);
+}
+
+void reset_heading(float h) {
+        atomic_store(&heading, h);
+}
+
 // TODO: Make everything const in all these funcs
 void improved_auton_turn(struct auton_turn_target target, struct auton_command_data cmd, struct turn_params params) {
         if (params.turn_exit_range_data != NULL) {
@@ -539,7 +548,7 @@ static float p2p_turn_get_lat_out(float lat_err, const float ang_out, struct p2p
         return out;
 }
 
-void improved_pint_to_point_plus_heading(vec2 target_pos, struct auton_turn_target target_heading, struct auton_command_data cmd, struct p2p_turn_params params) {
+void improved_point_to_point_plus_heading(vec2 target_pos, struct auton_turn_target target_heading, struct auton_command_data cmd, struct p2p_turn_params params) {
         // TODO: reset structs
         if (params.lat_exit_range_data != NULL) {
                 params.lat_exit_range_data->start_time = -1;

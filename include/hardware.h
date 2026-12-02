@@ -59,7 +59,7 @@ typedef enum {
 
         imu_port = 9,
         odom_para = 16,
-        odom_perp = 10,
+        odom_perp = 8,
 } standard_ports;
 
 static const int8_t DT_MOTOR_PORTS[DT_MOTOR_C] = {

@@ -114,6 +114,9 @@ struct p2p_turn_params {
         float dt;
 };
 
+void reset_odom_pos(vec2 pos);
+
+void reset_heading(float h);
 
 void initialise_within_range_data(struct within_range_data* data);
 void initialise_pid_data(struct pid_data* data);
