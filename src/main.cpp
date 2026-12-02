@@ -188,7 +188,6 @@ void autonomous() {
                 printf("No script found or compilation failed. Please review error logs.\n");
 #endif
 
-
                 "============================================";
                 "|           START HERE                     |";
                 "============================================";
@@ -199,7 +198,6 @@ void autonomous() {
 
                 init_claw();
                 toggle_claw(); /* Comment if claw needs to start inverted */
-
 
                 "ip2p, or 'improved point to point', moves to a specific position (x, y) using heading-lock, disregarding the final heading.";
                 "You can usually assume the final heading will be roughly along the delta between the current position and the target, however";
@@ -213,7 +211,7 @@ void autonomous() {
                 // The within-range struct is used to determine whether the robot is at its destination.
                 struct within_range_data lat_range_data;
                 initialise_within_range_data(&lat_range_data); // Sets the struct to default values, handles memory management, and/or prevents illegal options being passed
-                lat_range_data.range = 1.0f; /* The maximum lateral error in mms allowed */
+                lat_range_data.range = 5.0f; /* The maximum lateral error in mms allowed */
                 lat_range_data.time = 100.0f; /* How many milliseconds the error must be within range for */
 
                 ip2p_params.lat_exit_range_data = &lat_range_data; // Attach the above struct to the first one
@@ -259,19 +257,19 @@ void autonomous() {
 
                 auton_turn_params.turn_exit_range_data = &turn_range_data;
                 auton_turn_params.exit_range = 2.0; /* As above */
-                auton_turn_params.max_speed = 0.7; /* Max angular speed, out of 1.0 */
-                auton_turn_params.min_speed = 0.0; /* As above */
+                auton_turn_params.max_speed = 0.8; /* Max angular speed, out of 1.0 */
+                auton_turn_params.min_speed = 0.00; /* As above */
 
                 struct pid_data turn_pid;
                 initialise_pid_data(&turn_pid);
-                turn_pid.kp = 3.2; /* As above */
+                turn_pid.kp = 0.05; /* As above */
                 turn_pid.ki = 0.0; /* As above */
-                turn_pid.kd = 0.4; /* As above */
+                turn_pid.kd = 0.0; /* As above */
                 turn_pid.anti_windup_range = 20.0f; /* As above */
 
                 auton_turn_params.turn_pid = &turn_pid;
 
-                auton_turn_params.slew = 0.4f; /* As above, unit is again delta_power/second (power/second^2) */
+                auton_turn_params.slew = 1.0f; /* As above, unit is again delta_power/second (power/second^2) */
                 auton_turn_params.dt = 10.0f; /* As above */
 
                 "There is also a 'move to position + heading' which uses a carrot point, but as it's untested,";
@@ -292,7 +290,7 @@ void autonomous() {
                         " Angles should be normal? But I'd double check. The robot screen has some information if needed, incld. in driver mode"
                         " If it's not working, try flipping the signs or angles around until it does";
                 // Do the P2P; this drives it forward 300mm
-                improved_point_to_point(vec2(0, 300), ip2p_command, ip2p_params); /* paramaters: target point, command struct, paramater struct. 'vec2()' creates a vector of length 2, ie. the x and y coordinate*/
+                improved_point_to_point(vec2(0, 200), ip2p_command, ip2p_params); /* paramaters: target point, command struct, paramater struct. 'vec2()' creates a vector of length 2, ie. the x and y coordinate*/
 
                 // TODO: Deploy matchloader used to be here. Will need to be changed so I removed it
 
@@ -305,12 +303,14 @@ void autonomous() {
                 ip2p_command.reverse = true;
                 improved_point_to_point(vec2(0, -120), ip2p_command, ip2p_params);
                 ip2p_command.reverse = false;
-                improved_point_to_point(vec2(0, 150), ip2p_command, ip2p_params);
+                reset_odom_pos(vec2(0, 0));
+                improved_point_to_point(vec2(0, 200), ip2p_command, ip2p_params);
                 ip2p_command.reverse = true;
                 improved_point_to_point(vec2(0, -120), ip2p_command, ip2p_params);
+                reset_odom_pos(vec2(0, 0));
 
                 ip2p_command.reverse = false;
-                improved_point_to_point(vec2(0, 200), ip2p_command, ip2p_params);
+                improved_point_to_point(vec2(0, 250), ip2p_command, ip2p_params);
 
 
                 " Old routine; broken, previously worked. Try at your own risk, or start over";
@@ -318,16 +318,16 @@ void autonomous() {
 
 
                 // // Score preload
-                ip2p_command.timeout_millis = 5000.0f;
+                ip2p_command.timeout_millis = 1000.0f;
 
                 struct auton_turn_target turn_target; // For turn commands, you need to supply a turn target instead of a position.
-                turn_target.as.heading = -90.0f; /* Use either .as.heading or .as.position, to point along a specified heading or at a target point respectively */
+                turn_target.as.heading = 90.0f; /* Use either .as.heading or .as.position, to point along a specified heading or at a target point respectively */
                 turn_target.is_position = false; /* Use this to tell them which of the above to use. Since '.as.' shares the memory for the two options, this is mandatory and must match the .as. option used. */
                 turn_target.lock_side = LOCKED_NONE; /* Lock one side of the drivetrain, ie instead of the two pods spinning in opposite directions one will spin whilst the other remains stationary. Useful to move in an arc.*/
 
                 struct auton_command_data turn_cmd; // This stuff is similar to above
                 turn_cmd.reverse = false;
-                turn_cmd.timeout_millis = 1000.0f;
+                turn_cmd.timeout_millis = 20000.0f;
 
                 improved_auton_turn(turn_target, turn_cmd, auton_turn_params); // Run the turn command
 
@@ -339,7 +339,7 @@ void autonomous() {
                 temp_c_brake_motor(motor_lift_b);
 
                 ip2p_command.timeout_millis = 1500.0f; // Example of mutating timeout
-                improved_point_to_point(vec2(-280, 200), ip2p_command, ip2p_params);
+                improved_point_to_point(vec2(-280, 250), ip2p_command, ip2p_params);
 
                 pros::delay(300);
                 temp_c_spin_motor(motor_lift_a, 80);
@@ -348,14 +348,18 @@ void autonomous() {
                 temp_c_brake_motor(motor_lift_a);
                 temp_c_brake_motor(motor_lift_b);
 
+                reset_odom_pos(vec2(-280, 250));
+
+                // TODO: reset_heading needs to overwrite in the imu not just the readout
+
                 toggle_claw();
 
                 ip2p_command.reverse = true;
-                improved_point_to_point(vec2(100, 200), ip2p_command, ip2p_params);
+                improved_point_to_point(vec2(100, 250), ip2p_command, ip2p_params);
 
                 ip2p_command.reverse = false;
 
-                turn_target.as.heading = 230.0f;
+                turn_target.as.heading = 45.0f;
 
                 improved_auton_turn(turn_target, turn_cmd, auton_turn_params);
                 ip2p_command.timeout_millis = 2500.0f;
@@ -363,9 +367,9 @@ void autonomous() {
 
                 toggle_claw();
 
-                turn_target.as.heading = -45.0f;
+                turn_target.as.heading = 180.0f;
                 turn_target.is_position = false;
-                turn_target.lock_side = LOCKED_NONE; // Redundant
+                turn_target.lock_side = LOCKED_NONE; // Redundant, already set
                 turn_cmd.reverse = false;
                 turn_cmd.timeout_millis = 1200.0f;
                 improved_auton_turn(turn_target, turn_cmd, auton_turn_params);

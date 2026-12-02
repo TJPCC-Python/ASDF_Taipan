@@ -90,15 +90,35 @@ static float pid_data_update(struct pid_data* pid, float err) {
         return prop + integ + deriv;
 }
 
+static float wrap_0_360(float angle) {
+        angle = fmodf(angle, 360.0f);
+        if (angle < 0.0f) {
+                angle += 360.0f;
+        }
+        return angle;
+}
+
+static float wrap_signed_180(float angle) {
+        angle = wrap_0_360(angle);
+        if (angle > 180.0f) {
+                angle -= 360.0f;
+        }
+        return angle;
+}
+
 static float get_angle_err(float t_angle, float actual_angle, enum turn_dir dir) {
-        while (t_angle < 0) t_angle += 360;
-        while (t_angle > 360) t_angle -= 360;
+        t_angle = wrap_0_360(t_angle);
+        actual_angle = wrap_0_360(actual_angle);
 
         float error = t_angle - actual_angle;
-        if (dir == TURN_NONE) return remainderf(error, 360);
 
-        if (dir == TURN_CCW) return error < 0 ? error + 360 : error;
-        else return error > 0 ? error - 360 : error;
+        if (dir == TURN_NONE)
+                return wrap_signed_180(error);
+
+        if (dir == TURN_CCW)
+                return (error > 0.0f) ? (error - 360.0f) : error;
+
+                return (error < 0.0f) ? (error + 360.0f) : error;
 }
 
 static bool within_range_for_time(float input, struct within_range_data* data) {
@@ -315,15 +335,15 @@ void improved_auton_turn(struct auton_turn_target target, struct auton_command_d
                 }
         }
 
-        const float start_millis = millis();
+        const uint32_t start_millis = millis();
 
         while (!is_time_expired(start_millis, cmd.timeout_millis) && !within_range_for_time(dtheta, params.turn_exit_range_data)) {
                 dtheta = get_dtheta(target, &is_settling, &prev_raw_dtheta, &prev_dtheta, &has_prev_raw_dtheta, &has_prev_dtheta, target.dir);
 
-                if (params.min_speed != 0)
+                if (params.min_speed != 0) {
                         if (fabs(dtheta) < params.exit_range) break;
                         else if (has_prev_dtheta && sgn(dtheta) != sgn(prev_dtheta)) break;
-
+                }
                 prev_dtheta = dtheta;
                 has_prev_dtheta = true;
 
@@ -334,14 +354,14 @@ void improved_auton_turn(struct auton_turn_target target, struct auton_command_d
                 screen_print(E_TEXT_MEDIUM, 3, "Moving with {%.3f} dtheta", dtheta);
                 screen_print(E_TEXT_MEDIUM, 4, "Power: {%.3f}, {%.3f}", -motor_power, motor_power);
 
-                SPIN_DT_MOTORS(127.0f * -motor_power, 127.0f * motor_power);
+                SPIN_DT_MOTORS(127.0f * motor_power, 127.0f * -motor_power);
                 if (target.lock_side) {
                         if (target.lock_side == LOCKED_LEFT) {
-                                motor_brake(dt_left_front);
-                                motor_brake(dt_left_rear);
+                                motor_brake(motor_left_front);
+                                motor_brake(motor_left_rear);
                         } else {
-                                motor_brake(dt_right_front);
-                                motor_brake(dt_right_rear);
+                                motor_brake(motor_right_front);
+                                motor_brake(motor_right_rear);
                         }
                 }
 
@@ -396,7 +416,7 @@ void improved_point_to_point(vec2 target_pos, struct auton_command_data cmd, str
 
                 const float dist_to_target = get_mag(delta);
 
-                if (!is_close && dist_to_target < 10.0f) {
+                if (!is_close && dist_to_target < 12.0f) {
                         is_close = true;
 
                         params.max_lat_speed = fmax(fabs(prev_lat_out), .2f);
@@ -605,7 +625,7 @@ void improved_point_to_point_plus_heading(vec2 target_pos, struct auton_turn_tar
                 if (target_heading.is_position)
                         target_heading = mutate_heading_pos_to_true_heading(target_pos, target_heading);
 
-                const vec2 carrot_point = get_carrot_point(is_close, target_pos, target_heading.as.heading, params.lead, dist);
+                const vec2 carrot_point = get_carrot_point(is_close, target_pos, target_heading.as.heading , params.lead, dist);
 
                 vec2 dcarrot; // this really needs to be a function
                 dcarrot.x = carrot_point.x - pos.x;
