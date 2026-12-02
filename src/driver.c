@@ -147,8 +147,6 @@ void driver_apply_lift_input() {
         float lift_bias = -3.0;
         float lift_delay = 0.0;
 
-        float last_claw_press = 0.0;
-        float time_between_claw_presses = 250.0;
         bool claw_open = false;
 
         do {
@@ -182,10 +180,9 @@ void driver_apply_lift_input() {
                 //         motor_move(motor_claw, 0);
                 // }
 
-                if (controller_get_digital(E_CONTROLLER_MASTER, E_CONTROLLER_DIGITAL_R1) && (millis() - last_claw_press) >= time_between_claw_presses) {
+                if (controller_get_digital_new_press(E_CONTROLLER_MASTER, E_CONTROLLER_DIGITAL_R1)) {
                         adi_digital_write(pneumo_claw, claw_open ? LOW : HIGH);
                         claw_open = !claw_open;
-                        last_claw_press = millis();
                 }
 
                 lift_delay -= (11.0 / 1000.0);
