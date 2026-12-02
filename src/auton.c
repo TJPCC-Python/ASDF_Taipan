@@ -313,7 +313,7 @@ void improved_auton_turn(struct auton_turn_target target, struct auton_command_d
 
                 if (params.min_speed != 0)
                         if (fabs(dtheta) < params.exit_range) break;
-                        else if (has_prev_dtheta && (dtheta) != sgn(prev_dtheta)) break;
+                        else if (has_prev_dtheta && sgn(dtheta) != sgn(prev_dtheta)) break;
 
                 prev_dtheta = dtheta;
                 has_prev_dtheta = true;
