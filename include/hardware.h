@@ -48,18 +48,18 @@ typedef enum {
 } dt_motors;
 
 typedef enum {
-        motor_left_front = 12,
-        motor_left_rear = -13,
+        motor_left_front = 17,
+        motor_left_rear = -18,
 
         motor_right_front = -19,
-        motor_right_rear = 18,
+        motor_right_rear = 20,
 
         motor_lift_a = 2, // right
-        motor_lift_b = -7,
+        motor_lift_b = -3,
 
-        imu_port = 15,
-        odom_para = 17,
-        odom_perp = 9,
+        imu_port = 9,
+        odom_para = 16,
+        odom_perp = 10,
 } standard_ports;
 
 static const int8_t DT_MOTOR_PORTS[DT_MOTOR_C] = {
